@@ -96,7 +96,17 @@ export default async function ActivitiesPage() {
             <div className="grid gap-6">
               {pastActivities.length > 0 ? (
                 pastActivities.map((activity, index) => (
-                  <Card key={index}>
+                  <Card key={index} className="overflow-hidden">
+                    {activity["img-url"] && (
+                      <div className="relative h-60 w-full">
+                        <Image
+                          src={activity["img-url"]}
+                          alt={activity.name}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+                    )}
                     <CardHeader>
                       <div className="flex justify-between items-start">
                         <CardTitle>{activity.name}</CardTitle>

@@ -67,6 +67,7 @@ export interface PastActivity {
   name: string;
   date: string;
   description: string;
+  "img-url": string;
 }
 
 export interface Achievement {
