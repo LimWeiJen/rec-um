@@ -96,7 +96,7 @@ export interface RoboconAchievement {
 
 export async function fetchHomeContent(): Promise<HomeContent> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/home");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/home", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch content: ${response.statusText}`);
@@ -146,7 +146,7 @@ export async function fetchHomeContent(): Promise<HomeContent> {
 
 export async function fetchAboutContent(): Promise<AboutContent> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/about-us");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/about-us", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch about content: ${response.statusText}`);
@@ -188,7 +188,7 @@ export async function fetchAboutContent(): Promise<AboutContent> {
 
 export async function fetchOrganizationContent(): Promise<OrganizationContent> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch organization content: ${response.statusText}`);
@@ -216,7 +216,7 @@ export async function fetchOrganizationContent(): Promise<OrganizationContent> {
 
 export async function fetchOrganizationHierarchy(): Promise<OrganizationMember[]> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization-team-hierarchy");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization-team-hierarchy", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch organization hierarchy: ${response.statusText}`);
@@ -233,7 +233,7 @@ export async function fetchOrganizationHierarchy(): Promise<OrganizationMember[]
 
 export async function fetchOrganizationPastDirectors(): Promise<OrganizationPastDirector[]> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization-past-director");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization-past-director", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch organization past directors: ${response.statusText}`);
@@ -250,7 +250,7 @@ export async function fetchOrganizationPastDirectors(): Promise<OrganizationPast
 
 export async function fetchActivitiesContent(): Promise<ActivitiesContent> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch activities content: ${response.statusText}`);
@@ -278,7 +278,7 @@ export async function fetchActivitiesContent(): Promise<ActivitiesContent> {
 
 export async function fetchActivitiesUpcoming(): Promise<UpcomingActivity[]> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-upcoming");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-upcoming", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch upcoming activities: ${response.statusText}`);
@@ -312,7 +312,7 @@ export async function fetchActivitiesUpcoming(): Promise<UpcomingActivity[]> {
 
 export async function fetchActivitiesPast(): Promise<PastActivity[]> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-past");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-past", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch past activities: ${response.statusText}`);
@@ -329,7 +329,7 @@ export async function fetchActivitiesPast(): Promise<PastActivity[]> {
 
 export async function fetchActivitiesAchievements(): Promise<Achievement[]> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-achievements");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-achievements", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch activities achievements: ${response.statusText}`);
@@ -346,7 +346,7 @@ export async function fetchActivitiesAchievements(): Promise<Achievement[]> {
 
 export async function fetchRoboconContent(): Promise<RoboconContent> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/robocon");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/robocon", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch robocon content: ${response.statusText}`);
@@ -392,7 +392,7 @@ export async function fetchRoboconContent(): Promise<RoboconContent> {
 
 export async function fetchRoboconAchievements(): Promise<RoboconAchievement[]> {
   try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/robocon-achievements");
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/robocon-achievements", { cache: 'no-store' });
 
     if (!response.ok) {
       throw new Error(`Failed to fetch robocon achievements: ${response.statusText}`);
