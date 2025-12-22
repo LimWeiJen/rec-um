@@ -33,6 +33,12 @@ const nextConfig: NextConfig = {
         hostname: 'rec-um.github.io',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.imgur.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
