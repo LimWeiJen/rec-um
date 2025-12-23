@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import RECLogo from "../../../public/images/IMG_6876.png";
 import Image from "next/image";
 
 const navLinks = [
@@ -88,7 +89,7 @@ export function Header() {
           "flex h-16 w-full max-w-5xl items-center justify-between rounded-full border bg-background/95 p-2 px-4 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/60"
         )}>
           <Link href="/" className="flex items-center">
-            <Image src="https://rec-um.github.io/images/LOGOPNG.png" alt="REC Logo" width={100} height={50} className="object-contain" />
+            <Image src={RECLogo} alt="REC Logo" width={100} height={50} className="object-contain" />
           </Link>
           <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
             {navLinks.map((link) => (
@@ -106,7 +107,7 @@ export function Header() {
               <SheetContent side="left">
                 <div className="flex flex-col space-y-4 pt-6">
                   <Link href="/" className="mb-4 flex items-center space-x-2">
-                     <Image src="https://rec-um.github.io/images/LOGOPNG.png" alt="REC Logo" width={120} height={60} className="object-contain" />
+                     <Image src={RECLogo} alt="REC Logo" width={120} height={60} className="object-contain" />
                   </Link>
                   {navLinks.map((link) => (
                     <MobileNavLink key={link.href} {...link} />

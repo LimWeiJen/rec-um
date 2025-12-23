@@ -104,7 +104,7 @@ export default async function RoboconPage() {
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3 mb-2">
                       <Cpu className="h-5 w-5 text-primary" />
-                      <h4 className="font-semibold text-lg">Electrical Team</h4>
+                      <h4 className="font-semibold text-lg">Electronics Team</h4>
                     </div>
                     <p className="text-sm text-muted-foreground">{content.electricalTeamText}</p>
                   </CardContent>

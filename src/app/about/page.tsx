@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { CheckCircle, Users, Rocket } from "lucide-react";
+import { Wrench, Factory, Bot, Plane, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -14,19 +14,29 @@ export default async function AboutPage() {
 
   const benefits = [
     {
-      title: "Hands-On Experience",
-      description: content.handsOnExperienceText,
-      icon: <Rocket className="h-6 w-6 text-primary" />,
+      title: "Workshops",
+      description: content.workshopsText,
+      icon: <Wrench className="h-6 w-6 text-primary" />,
     },
     {
-      title: "Team Collaboration",
-      description: content.teamCollaborationText,
+      title: "Industrial Visits",
+      description: content.industrialVisitsText,
+      icon: <Factory className="h-6 w-6 text-primary" />,
+    },
+    {
+      title: "Robocon",
+      description: content.roboconText,
+      icon: <Bot className="h-6 w-6 text-primary" />,
+    },
+    {
+      title: "Mobility Program",
+      description: content.mobilityProgramText,
+      icon: <Plane className="h-6 w-6 text-primary" />,
+    },
+    {
+      title: "REC Team",
+      description: content.recTeamText,
       icon: <Users className="h-6 w-6 text-primary" />,
-    },
-    {
-      title: "Career Opportunities",
-      description: content.careerOpportunitiesText,
-      icon: <CheckCircle className="h-6 w-6 text-primary" />,
     },
   ];
 

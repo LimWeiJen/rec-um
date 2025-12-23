@@ -32,9 +32,11 @@ export interface AboutContent {
   ourFounderImageUrl: string;
   ourMissionText: string;
   ourVisionText: string;
-  handsOnExperienceText: string;
-  teamCollaborationText: string;
-  careerOpportunitiesText: string;
+  workshopsText: string;
+  industrialVisitsText: string;
+  roboconText: string;
+  mobilityProgramText: string;
+  recTeamText: string;
 }
 
 export interface OrganizationContent {
@@ -81,6 +83,7 @@ export interface Achievement {
   name: string;
   date: string;
   description: string;
+  "img-url"?: string;
 }
 
 export interface RoboconContent {
@@ -216,9 +219,11 @@ export async function fetchAboutContent(): Promise<AboutContent> {
     ourFounderImageUrl: "https://placehold.co/400x400?text=Founder",
     ourMissionText: "Our mission is to create a dynamic and inclusive environment.",
     ourVisionText: "To be a leading university robotics club.",
-    handsOnExperienceText: "Gain practical skills.",
-    teamCollaborationText: "Work with a diverse team.",
-    careerOpportunitiesText: "Network with industry professionals.",
+    workshopsText: "Gain practical skills.",
+    industrialVisitsText: "Work with a diverse team.",
+    roboconText: "Network with industry professionals.",
+    mobilityProgramText: "Gain practical skills.",
+    recTeamText: "Work with a diverse team.",
   };
 }
 
@@ -234,9 +239,11 @@ function mapAboutContent(data: ContentItem[]): AboutContent {
     ourFounderImageUrl: contentMap["Our Founder Image Url"] || "",
     ourMissionText: contentMap["Our Mission Text"] || "",
     ourVisionText: contentMap["Our Vision Text"] || "",
-    handsOnExperienceText: contentMap["Hands On Experience Text"] || "",
-    teamCollaborationText: contentMap["Team Collaboration Text"] || "",
-    careerOpportunitiesText: contentMap["Career Opportunities Text"] || "",
+    workshopsText: contentMap["Workshops Text"] || "",
+    industrialVisitsText: contentMap["Industrial Visits Text"] || "",
+    roboconText: contentMap["Robocon Text"] || "",
+    mobilityProgramText: contentMap["Mobility Program Text"] || "",
+    recTeamText: contentMap["REC Team Text"] || "",
   };
 }
 

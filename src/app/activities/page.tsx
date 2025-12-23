@@ -126,13 +126,27 @@ export default async function ActivitiesPage() {
             <div className="grid gap-6">
               {achievements.length > 0 ? (
                 achievements.map((achievement, index) => (
-                  <Card key={index} className="flex items-center p-4">
-                    <Trophy className="h-8 w-8 text-primary mr-4 flex-shrink-0" />
-                    <div className="flex-grow">
-                      <h3 className="font-semibold">{achievement.name}</h3>
-                      <p className="text-sm text-muted-foreground">{achievement.description}</p>
-                    </div>
-                    <Badge>{achievement.date}</Badge>
+                  <Card key={index} className="overflow-hidden">
+                     {achievement["img-url"] && (
+                        <div className="relative h-60 w-full">
+                          <Image
+                            src={achievement["img-url"]}
+                            alt={achievement.name}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      )}
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-3">
+                           {!achievement["img-url"] && <Trophy className="h-6 w-6 text-primary flex-shrink-0" />}
+                           <CardTitle>{achievement.name}</CardTitle>
+                        </div>
+                         <Badge variant="secondary">{achievement.date}</Badge>
+                      </div>
+                       <CardDescription className="pt-2">{achievement.description}</CardDescription>
+                    </CardHeader>
                   </Card>
                 ))
               ) : (
