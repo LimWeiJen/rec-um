@@ -1,3 +1,10 @@
+"use server";
+
+import { promises as fs } from 'fs';
+import path from 'path';
+import * as XLSX from 'xlsx';
+
+// -- Interfaces --
 
 export interface ContentItem {
   ref: string;
@@ -95,205 +102,285 @@ export interface RoboconAchievement {
   "image-url": string;
 }
 
-export async function fetchHomeContent(): Promise<HomeContent> {
-  try {
-    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/home", { cache: 'no-store' });
+// -- Helper to read from XLSX --
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch content: ${response.statusText}`);
+async function readLocalExcelContent<T>(sheetName: string): Promise<T[]> {
+  try {
+    const filePath = path.join(process.cwd(), 'src', 'data', 'content.xlsx');
+    
+    // Read the file
+    const fileBuffer = await fs.readFile(filePath);
+    const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+    
+    // Check if sheet exists
+    if (!workbook.Sheets[sheetName]) {
+      console.warn(`Sheet "${sheetName}" not found in content.xlsx`);
+      return [];
     }
 
-    const data: ContentItem[] = await response.json();
-
-    // Map the content items to a structured object
-    const contentMap = data.reduce((acc, item) => {
-      acc[item.ref] = item.content;
-      return acc;
-    }, {} as Record<string, string>);
-
-    return {
-      welcomeText: contentMap["Welcome Text"] || "Welcome to REC",
-      aboutUsText: contentMap["About Us Text"] || "Our mission is to create a dynamic and inclusive environment where students can explore their passion for robotics.",
-      aboutUsPreviewImageUrl: contentMap["About Us Preview Image Url"] || "",
-      ourTeamText: contentMap["Our Team Text"] || "Meet the talented and dedicated individuals who form the backbone of our club.",
-      ourTeamPreviewImageUrl: contentMap["Our Team Preview Image Url"] || "",
-      activitiesText: contentMap["Activities Text"] || "From workshops and guest lectures to fierce competitions, there's always something happening at REC Robotics.",
-      activitiesPreviewImageUrl: contentMap["Activities Preview Image Url"] || "",
-      roboconText: contentMap["Robocon Text"] || "We are passionate competitors in the annual ABU Robocon.",
-      roboconPreviewImageUrl: contentMap["Robocon Preview Image Url"] || "",
-      instagramLink: contentMap["Instagram Link"] || "#",
-      facebookLink: contentMap["Facebook Link"] || "#",
-      linkedInLink: contentMap["LinkedIn Link"] || "#",
-    };
+    // Convert sheet to JSON
+    const data = XLSX.utils.sheet_to_json<T>(workbook.Sheets[sheetName]);
+    return data;
   } catch (error) {
-    console.error("Error fetching home content:", error);
-    // Return default values if fetch fails
-    return {
-      welcomeText: "Welcome to REC",
-      aboutUsText: "Our mission is to create a dynamic and inclusive environment where students can explore their passion for robotics, develop technical and leadership skills, and collaborate on innovative projects that solve real-world problems.",
-      aboutUsPreviewImageUrl: "",
-      ourTeamText: "Meet the talented and dedicated individuals who form the backbone of our club. Our team is a diverse group of students passionate about pushing the boundaries of robotics and innovation.",
-      ourTeamPreviewImageUrl: "",
-      activitiesText: "From workshops and guest lectures to fierce competitions, there's always something happening at REC Robotics. Check out our past events and see what we have planned for the future.",
-      activitiesPreviewImageUrl: "",
-      roboconText: "We are passionate competitors in the annual ABU Robocon. Explore our journey, our strategies, and our achievements in this prestigious Asia-Pacific robotics competition.",
-      roboconPreviewImageUrl: "",
-      instagramLink: "#",
-      facebookLink: "#",
-      linkedInLink: "#",
-    };
+    console.warn(`Failed to read local Excel fallback for sheet ${sheetName}:`, error);
+    return [];
   }
+}
+
+// -- Fetch Functions --
+
+export async function fetchHomeContent(): Promise<HomeContent> {
+  // 1. Try API
+  try {
+    const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/home", { cache: 'no-store' });
+    if (response.ok) {
+      const data: ContentItem[] = await response.json();
+      return mapHomeContent(data);
+    }
+  } catch (error) {
+    console.error("Error fetching home content from API:", error);
+  }
+
+  // 2. Try Local Excel
+  try {
+    const data = await readLocalExcelContent<ContentItem>('home');
+    if (data.length > 0) {
+      return mapHomeContent(data);
+    }
+  } catch (error) {
+    console.error("Error reading home content from Excel:", error);
+  }
+
+  // 3. Fallback Default
+  return {
+    welcomeText: "Welcome to REC",
+    aboutUsText: "Our mission is to create a dynamic and inclusive environment where students can explore their passion for robotics.",
+    aboutUsPreviewImageUrl: "https://placehold.co/600x400?text=About+Us",
+    ourTeamText: "Meet the talented and dedicated individuals who form the backbone of our club.",
+    ourTeamPreviewImageUrl: "https://placehold.co/600x400?text=Our+Team",
+    activitiesText: "From workshops and guest lectures to fierce competitions, there's always something happening at REC Robotics.",
+    activitiesPreviewImageUrl: "https://placehold.co/600x400?text=Activities",
+    roboconText: "We are passionate competitors in the annual ABU Robocon.",
+    roboconPreviewImageUrl: "https://placehold.co/600x400?text=Robocon",
+    instagramLink: "#",
+    facebookLink: "#",
+    linkedInLink: "#",
+  };
+}
+
+function mapHomeContent(data: ContentItem[]): HomeContent {
+  const contentMap = data.reduce((acc, item) => {
+    acc[item.ref] = item.content;
+    return acc;
+  }, {} as Record<string, string>);
+
+  return {
+    welcomeText: contentMap["Welcome Text"] || "Welcome to REC",
+    aboutUsText: contentMap["About Us Text"] || "",
+    aboutUsPreviewImageUrl: contentMap["About Us Preview Image Url"] || "",
+    ourTeamText: contentMap["Our Team Text"] || "",
+    ourTeamPreviewImageUrl: contentMap["Our Team Preview Image Url"] || "",
+    activitiesText: contentMap["Activities Text"] || "",
+    activitiesPreviewImageUrl: contentMap["Activities Preview Image Url"] || "",
+    roboconText: contentMap["Robocon Text"] || "",
+    roboconPreviewImageUrl: contentMap["Robocon Preview Image Url"] || "",
+    instagramLink: contentMap["Instagram Link"] || "#",
+    facebookLink: contentMap["Facebook Link"] || "#",
+    linkedInLink: contentMap["LinkedIn Link"] || "#",
+  };
 }
 
 export async function fetchAboutContent(): Promise<AboutContent> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/about-us", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch about content: ${response.statusText}`);
+    if (response.ok) {
+      const data: ContentItem[] = await response.json();
+      return mapAboutContent(data);
     }
-
-    const data: ContentItem[] = await response.json();
-
-    // Map the content items to a structured object
-    const contentMap = data.reduce((acc, item) => {
-      acc[item.ref] = item.content;
-      return acc;
-    }, {} as Record<string, string>);
-
-    return {
-      heroImageUrl: contentMap["Hero Image Url"] || "",
-      ourFounderText: contentMap["Our Founder Text"] || "Founded by a visionary with a passion for robotics, our club started as a small group of enthusiasts and has grown into a thriving community of innovators.",
-      ourFounderImageUrl: contentMap["Our Founder Image Url"] || "",
-      ourMissionText: contentMap["Our Mission Text"] || "Our mission is to create a dynamic and inclusive environment where students can explore their passion for robotics, develop technical and leadership skills, and collaborate on innovative projects that solve real-world problems.",
-      ourVisionText: contentMap["Our Vision Text"] || "To be a leading university robotics club, recognized for our innovation, competitive spirit, and contribution to the field of robotics.",
-      handsOnExperienceText: contentMap["Hands On Experience Text"] || "Gain practical skills in designing, building, and programming robots.",
-      teamCollaborationText: contentMap["Team Collaboration Text"] || "Work with a diverse team of passionate students and learn from each other.",
-      careerOpportunitiesText: contentMap["Career Opportunities Text"] || "Network with industry professionals and enhance your resume for future careers.",
-    };
   } catch (error) {
-    console.error("Error fetching about content:", error);
-    // Return default values if fetch fails
-    return {
-      heroImageUrl: "",
-      ourFounderText: "Founded by a visionary with a passion for robotics, our club started as a small group of enthusiasts and has grown into a thriving community of innovators. Our founder's dedication to hands-on learning and competitive excellence continues to be the driving force behind our success.",
-      ourFounderImageUrl: "",
-      ourMissionText: "Our mission is to create a dynamic and inclusive environment where students can explore their passion for robotics, develop technical and leadership skills, and collaborate on innovative projects that solve real-world problems. We aim to be a center of excellence that inspires the next generation of engineers and leaders.",
-      ourVisionText: "To be a leading university robotics club, recognized for our innovation, competitive spirit, and contribution to the field of robotics. We envision a future where our members are at the forefront of technological advancement, shaping the world with their creativity and expertise.",
-      handsOnExperienceText: "Gain practical skills in designing, building, and programming robots.",
-      teamCollaborationText: "Work with a diverse team of passionate students and learn from each other.",
-      careerOpportunitiesText: "Network with industry professionals and enhance your resume for future careers.",
-    };
+    console.error("Error fetching about content from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<ContentItem>('about-us');
+    if (data.length > 0) {
+      return mapAboutContent(data);
+    }
+  } catch (error) {
+    console.error("Error reading about content from Excel:", error);
+  }
+
+  return {
+    heroImageUrl: "https://placehold.co/1920x600?text=About+Hero",
+    ourFounderText: "Founded by a visionary with a passion for robotics.",
+    ourFounderImageUrl: "https://placehold.co/400x400?text=Founder",
+    ourMissionText: "Our mission is to create a dynamic and inclusive environment.",
+    ourVisionText: "To be a leading university robotics club.",
+    handsOnExperienceText: "Gain practical skills.",
+    teamCollaborationText: "Work with a diverse team.",
+    careerOpportunitiesText: "Network with industry professionals.",
+  };
+}
+
+function mapAboutContent(data: ContentItem[]): AboutContent {
+  const contentMap = data.reduce((acc, item) => {
+    acc[item.ref] = item.content;
+    return acc;
+  }, {} as Record<string, string>);
+
+  return {
+    heroImageUrl: contentMap["Hero Image Url"] || "",
+    ourFounderText: contentMap["Our Founder Text"] || "",
+    ourFounderImageUrl: contentMap["Our Founder Image Url"] || "",
+    ourMissionText: contentMap["Our Mission Text"] || "",
+    ourVisionText: contentMap["Our Vision Text"] || "",
+    handsOnExperienceText: contentMap["Hands On Experience Text"] || "",
+    teamCollaborationText: contentMap["Team Collaboration Text"] || "",
+    careerOpportunitiesText: contentMap["Career Opportunities Text"] || "",
+  };
 }
 
 export async function fetchOrganizationContent(): Promise<OrganizationContent> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch organization content: ${response.statusText}`);
+    if (response.ok) {
+      const data: ContentItem[] = await response.json();
+      return mapOrganizationContent(data);
     }
-
-    const data: ContentItem[] = await response.json();
-
-    // Map the content items to a structured object
-    const contentMap = data.reduce((acc, item) => {
-      acc[item.ref] = item.content;
-      return acc;
-    }, {} as Record<string, string>);
-
-    return {
-      heroImageUrl: contentMap["Hero Image Url"] || "",
-    };
   } catch (error) {
-    console.error("Error fetching organization content:", error);
-    // Return default values if fetch fails
-    return {
-      heroImageUrl: "",
-    };
+    console.error("Error fetching organization content from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<ContentItem>('organization');
+    if (data.length > 0) {
+      return mapOrganizationContent(data);
+    }
+  } catch (error) {
+    console.error("Error reading organization content from Excel:", error);
+  }
+
+  return {
+    heroImageUrl: "https://placehold.co/1920x600?text=Organization+Hero",
+  };
+}
+
+function mapOrganizationContent(data: ContentItem[]): OrganizationContent {
+  const contentMap = data.reduce((acc, item) => {
+    acc[item.ref] = item.content;
+    return acc;
+  }, {} as Record<string, string>);
+
+  return {
+    heroImageUrl: contentMap["Hero Image Url"] || "",
+  };
 }
 
 export async function fetchOrganizationHierarchy(): Promise<OrganizationMember[]> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization-team-hierarchy", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch organization hierarchy: ${response.statusText}`);
+    if (response.ok) {
+      return await response.json();
     }
-
-    const data: OrganizationMember[] = await response.json();
-    return data;
   } catch (error) {
-    console.error("Error fetching organization hierarchy:", error);
-    // Return empty array if fetch fails
-    return [];
+    console.error("Error fetching organization hierarchy from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<OrganizationMember>('organization-team-hierarchy');
+    if (data.length > 0) return data;
+  } catch (error) {
+    console.error("Error reading organization hierarchy from Excel:", error);
+  }
+
+  return [];
 }
 
 export async function fetchOrganizationPastDirectors(): Promise<OrganizationPastDirector[]> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/organization-past-director", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch organization past directors: ${response.statusText}`);
+    if (response.ok) {
+      return await response.json();
     }
-
-    const data: OrganizationPastDirector[] = await response.json();
-    return data;
   } catch (error) {
-    console.error("Error fetching organization past directors:", error);
-    // Return empty array if fetch fails
-    return [];
+    console.error("Error fetching organization past directors from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<OrganizationPastDirector>('organization-past-director');
+    if (data.length > 0) return data;
+  } catch (error) {
+    console.error("Error reading organization past directors from Excel:", error);
+  }
+
+  return [];
 }
 
 export async function fetchActivitiesContent(): Promise<ActivitiesContent> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch activities content: ${response.statusText}`);
+    if (response.ok) {
+      const data: ContentItem[] = await response.json();
+      return mapActivitiesContent(data);
     }
-
-    const data: ContentItem[] = await response.json();
-
-    // Map the content items to a structured object
-    const contentMap = data.reduce((acc, item) => {
-      acc[item.ref] = item.content;
-      return acc;
-    }, {} as Record<string, string>);
-
-    return {
-      heroImageUrl: contentMap["Hero Image Url"] || "",
-    };
   } catch (error) {
-    console.error("Error fetching activities content:", error);
-    // Return default values if fetch fails
-    return {
-      heroImageUrl: "",
-    };
+    console.error("Error fetching activities content from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<ContentItem>('activities');
+    if (data.length > 0) {
+      return mapActivitiesContent(data);
+    }
+  } catch (error) {
+    console.error("Error reading activities content from Excel:", error);
+  }
+
+  return {
+    heroImageUrl: "https://placehold.co/1920x600?text=Activities+Hero",
+  };
+}
+
+function mapActivitiesContent(data: ContentItem[]): ActivitiesContent {
+  const contentMap = data.reduce((acc, item) => {
+    acc[item.ref] = item.content;
+    return acc;
+  }, {} as Record<string, string>);
+
+  return {
+    heroImageUrl: contentMap["Hero Image Url"] || "",
+  };
 }
 
 export async function fetchActivitiesUpcoming(): Promise<UpcomingActivity[]> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-upcoming", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch upcoming activities: ${response.statusText}`);
+    if (response.ok) {
+        const data: ContentItem[] = await response.json();
+        return mapActivitiesUpcoming(data);
     }
+  } catch (error) {
+    console.error("Error fetching upcoming activities from API:", error);
+  }
+  
+  try {
+    const data = await readLocalExcelContent<ContentItem>('activities-upcoming');
+    if (data.length > 0) {
+        return mapActivitiesUpcoming(data);
+    }
+  } catch (error) {
+     console.error("Error reading upcoming activities from Excel:", error);
+  }
 
-    const data: ContentItem[] = await response.json();
+  return [];
+}
 
-    // Map the content items to a structured object
+function mapActivitiesUpcoming(data: ContentItem[]): UpcomingActivity[] {
     const contentMap = data.reduce((acc, item) => {
       acc[item.ref] = item.content;
       return acc;
     }, {} as Record<string, string>);
 
-    // Return as a single-item array since the API returns refs for one activity
     if (contentMap["Activity Date"]) {
       return [{
         "Image Url": contentMap["Image Url"] || "",
@@ -302,108 +389,120 @@ export async function fetchActivitiesUpcoming(): Promise<UpcomingActivity[]> {
         "Activity Link": contentMap["Activity Link"] || "#",
       }];
     }
-
     return [];
-  } catch (error) {
-    console.error("Error fetching upcoming activities:", error);
-    // Return empty array if fetch fails
-    return [];
-  }
 }
+
 
 export async function fetchActivitiesPast(): Promise<PastActivity[]> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-past", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch past activities: ${response.statusText}`);
+    if (response.ok) {
+      return await response.json();
     }
-
-    const data: PastActivity[] = await response.json();
-    return data;
   } catch (error) {
-    console.error("Error fetching past activities:", error);
-    // Return empty array if fetch fails
-    return [];
+    console.error("Error fetching past activities from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<PastActivity>('activities-past');
+    if (data.length > 0) return data;
+  } catch (error) {
+    console.error("Error reading past activities from Excel:", error);
+  }
+
+  return [];
 }
 
 export async function fetchActivitiesAchievements(): Promise<Achievement[]> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/activities-achievements", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch activities achievements: ${response.statusText}`);
+    if (response.ok) {
+      return await response.json();
     }
-
-    const data: Achievement[] = await response.json();
-    return data;
   } catch (error) {
-    console.error("Error fetching activities achievements:", error);
-    // Return empty array if fetch fails
-    return [];
+    console.error("Error fetching activities achievements from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<Achievement>('activities-achievements');
+    if (data.length > 0) return data;
+  } catch (error) {
+    console.error("Error reading activities achievements from Excel:", error);
+  }
+
+  return [];
 }
 
 export async function fetchRoboconContent(): Promise<RoboconContent> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/robocon", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch robocon content: ${response.statusText}`);
+    if (response.ok) {
+      const data: ContentItem[] = await response.json();
+      return mapRoboconContent(data);
     }
-
-    const data: ContentItem[] = await response.json();
-
-    // Map the content items to a structured object
-    const contentMap = data.reduce((acc, item) => {
-      acc[item.ref] = item.content;
-      return acc;
-    }, {} as Record<string, string>);
-
-    return {
-      heroImageUrl: contentMap["Hero Image Url"] || "",
-      whatIsRoboconText: contentMap["What Is Robocon Text"] || "ABU Robocon is an annual international robotics competition for undergraduate students in the Asia-Pacific region.",
-      howWePrepareText: contentMap["How We Prepare Text"] || "Our preparation is a year-long cycle of dedication and hard work.",
-      howWePrepareImageUrl: contentMap["How We Prepare Image Url"] || "",
-      mechanicalTeamText: contentMap["Mechanical Team Text"] || "Designs and fabricates the robot's structure, ensuring durability and agility.",
-      mechanicalTeamImageUrl: contentMap["Mechanical Team Image Url"] || "",
-      electricalTeamText: contentMap["Electrical Team Text"] || "Manages all wiring, power distribution, and sensor integration.",
-      electricalTeamImageUrl: contentMap["Electrical Team Image Url"] || "",
-      programmingTeamText: contentMap["Programming Team Text"] || "Develops the robot's control software, from autonomous logic to manual controls.",
-      programmingTeamImageUrl: contentMap["Programming Team Image Url"] || "",
-    };
   } catch (error) {
-    console.error("Error fetching robocon content:", error);
-    // Return default values if fetch fails
-    return {
-      heroImageUrl: "",
-      whatIsRoboconText: "ABU Robocon is an annual international robotics competition for undergraduate students in the Asia-Pacific region.",
-      howWePrepareText: "Our preparation is a year-long cycle of dedication and hard work.",
-      howWePrepareImageUrl: "",
-      mechanicalTeamText: "Designs and fabricates the robot's structure, ensuring durability and agility.",
-      mechanicalTeamImageUrl: "",
-      electricalTeamText: "Manages all wiring, power distribution, and sensor integration.",
-      electricalTeamImageUrl: "",
-      programmingTeamText: "Develops the robot's control software, from autonomous logic to manual controls.",
-      programmingTeamImageUrl: "",
-    };
+    console.error("Error fetching robocon content from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<ContentItem>('robocon');
+    if (data.length > 0) {
+      return mapRoboconContent(data);
+    }
+  } catch (error) {
+    console.error("Error reading robocon content from Excel:", error);
+  }
+
+  return {
+    heroImageUrl: "https://placehold.co/1920x600?text=Robocon+Hero",
+    whatIsRoboconText: "ABU Robocon is an annual international robotics competition.",
+    howWePrepareText: "Our preparation is a year-long cycle of dedication.",
+    howWePrepareImageUrl: "https://placehold.co/600x400?text=Preparation",
+    mechanicalTeamText: "Designs and fabricates the robot's structure.",
+    mechanicalTeamImageUrl: "https://placehold.co/600x400?text=Mech+Team",
+    electricalTeamText: "Manages all wiring and power distribution.",
+    electricalTeamImageUrl: "https://placehold.co/600x400?text=Elec+Team",
+    programmingTeamText: "Develops the robot's control software.",
+    programmingTeamImageUrl: "https://placehold.co/600x400?text=Prog+Team",
+  };
+}
+
+function mapRoboconContent(data: ContentItem[]): RoboconContent {
+  const contentMap = data.reduce((acc, item) => {
+    acc[item.ref] = item.content;
+    return acc;
+  }, {} as Record<string, string>);
+
+  return {
+    heroImageUrl: contentMap["Hero Image Url"] || "",
+    whatIsRoboconText: contentMap["What Is Robocon Text"] || "",
+    howWePrepareText: contentMap["How We Prepare Text"] || "",
+    howWePrepareImageUrl: contentMap["How We Prepare Image Url"] || "",
+    mechanicalTeamText: contentMap["Mechanical Team Text"] || "",
+    mechanicalTeamImageUrl: contentMap["Mechanical Team Image Url"] || "",
+    electricalTeamText: contentMap["Electrical Team Text"] || "",
+    electricalTeamImageUrl: contentMap["Electrical Team Image Url"] || "",
+    programmingTeamText: contentMap["Programming Team Text"] || "",
+    programmingTeamImageUrl: contentMap["Programming Team Image Url"] || "",
+  };
 }
 
 export async function fetchRoboconAchievements(): Promise<RoboconAchievement[]> {
   try {
     const response = await fetch(process.env.NEXT_PUBLIC_CONTENT_API_URL + "/robocon-achievements", { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch robocon achievements: ${response.statusText}`);
+    if (response.ok) {
+      return await response.json();
     }
-
-    const data: RoboconAchievement[] = await response.json();
-    return data;
   } catch (error) {
-    console.error("Error fetching robocon achievements:", error);
-    // Return empty array if fetch fails
-    return [];
+    console.error("Error fetching robocon achievements from API:", error);
   }
+
+  try {
+    const data = await readLocalExcelContent<RoboconAchievement>('robocon-achievements');
+    if (data.length > 0) return data;
+  } catch (error) {
+    console.error("Error reading robocon achievements from Excel:", error);
+  }
+
+  return [];
 }
